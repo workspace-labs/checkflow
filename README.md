@@ -1,8 +1,6 @@
 # checkflow
 
-![checkflow: read what was approved, check the client points and the project, fix with the builder, deliver a client document and a technical document, check the released copy](media/checkflow-hero.png)
-
-*Sample pages. Your documents follow your project's own design.*
+![checkflow: check a finished project before handover. A white box with a blue Handover band and a card on top: client points tried, fixes checked again, released copy checked](media/checkflow-hero-v2.jpg)
 
 **A skill for checking a finished project before handover.**
 
@@ -12,7 +10,7 @@ The checkflow tool starts the check, validates the results file, writes the
 report and draws the documents. checkflow never fixes code, never deploys
 and never signs for the client.
 
-**Version 0.4.0**
+**Version 0.4.1**
 
 ## What you get
 

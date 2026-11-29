@@ -16,17 +16,12 @@ class GuideTests(CheckflowCase):
         self.assertNotIn("/Users/", guide, "README contains a local home-directory path")
         lines = guide.splitlines()
         self.assertIn(
-            "![checkflow: read what was approved, check the client points and the project, "
-            "fix with the builder, deliver a client document and a technical document, "
-            "check the released copy]"
-            "(media/checkflow-hero.png)",
+            "![checkflow: check a finished project before handover. A white box with a blue "
+            "Handover band and a card on top: client points tried, fixes checked again, "
+            "released copy checked]"
+            "(media/checkflow-hero-v2.jpg)",
             lines,
             "README picture or alt text changed",
-        )
-        self.assertIn(
-            "*Sample pages. Your documents follow your project's own design.*",
-            lines,
-            "README sample caption changed",
         )
         self.assertRegex(guide.lower(), r"\b(never deploys|does not deploy|will not deploy)\b")
         clean = guide.partition("\n## What Clean means\n")[2].partition("\n## ")[0]

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 — 2026-11-29
+
+- New README picture: a handover box with a card of three ticks (client points tried, fixes checked again,
+  released copy checked). The "Sample pages" caption under it is removed because the
+  picture no longer shows sample pages. The skill folder is unchanged from 0.4.0.
+
 ## 0.4.0 — 2026-11-24
 
 - Record each delivery target's tested identity and evidence in every check round.
