@@ -53,6 +53,12 @@ block delivery.
    to `untried` when what you could try works and a required trial remains.
    Name exactly who can run that trial and what they need to try. Leave
    `gap` empty for the other marks.
+   Points from `docs/it.md` are the client company's IT rules and requests.
+   Try them against the delivered project like any other point. A TBD on
+   its own line or at the start of an answer after a bold question stays
+   open until it has a dated `Changed` line. Unanswered questions and
+   waiting requests are also open. Mark open points only `missing` or
+   `partly` and name who must answer them in the proof.
    Try every limit in the approved documents or the project's own rules,
    including lengths, sizes, counts, dates, times and cutoffs. Try the last
    allowed value and the next value outside the allowed range. The allowed

@@ -4,6 +4,7 @@ import re
 from collections import Counter
 from datetime import date
 
+from .documents import IT_PREFIXES, open_it_point
 from .storage import Refusal
 
 
@@ -108,7 +109,7 @@ def validate_project(project):
         raise Refusal("Set project.checkers to 1 or 2.")
 
 
-def validate(data, checks):
+def validate(data, checks, *, scope_pending=False):
     fields(data, {"project": dict, **dict.fromkeys(LISTS, list)}, "check.json")
     project = data["project"]
     validate_project(project)
@@ -141,7 +142,7 @@ def validate(data, checks):
     for name in ("points", "changes", "dates", "problems"):
         no_duplicate((row["id"] for row in data[name]), name)
     validate_checks(data, checks)
-    validate_links(data, {group for group, _ in checks})
+    validate_links(data, {group for group, _ in checks}, scope_pending)
 
 
 def validate_checks(data, checks):
@@ -156,19 +157,27 @@ def validate_checks(data, checks):
         raise Refusal(f"Remove the unknown check {name!r} in {group!r}.")
 
 
-def validate_links(data, groups):
+def linked_points(data):
+    return {row.get("point") for row in data["changes"] if row["kind"] == "different"}
+
+
+def require_change(row, linked):
+    if row["mark"] == "changed" and row["id"] not in linked:
+        raise Refusal(f"Give changed point {row['id']} a different row in changes that points to it.")
+
+
+def validate_links(data, groups, scope_pending):
     point_ids = {row["id"] for row in data["points"]}
-    linked = set()
     for row in data["changes"]:
         point = row.get("point")
-        if point:
-            if point not in point_ids:
-                raise Refusal(f"Fix changes row {row['id']!r}.point to name an existing point.")
-            if row["kind"] == "different":
-                linked.add(point)
+        if point and point not in point_ids:
+            raise Refusal(f"Fix changes row {row['id']!r}.point to name an existing point.")
+    linked = linked_points(data)
     for row in data["points"]:
-        if row["mark"] == "changed" and row["id"] not in linked:
-            raise Refusal(f"Give changed point {row['id']} a different row in changes that points to it.")
+        # An open IT item cannot be fixed by supplying a change link.
+        # Defer only that link check until the approved wording is known.
+        if not (scope_pending and row["id"].startswith(IT_PREFIXES)):
+            require_change(row, linked)
     failed_checks = {(row["group"], row["check"]) for row in data["checks"]
                      if row["result"] == "fail"}
     for row in data["problems"]:
@@ -193,6 +202,7 @@ def validate_scope(data, scope):
     if data["project"]["not_approved"] != scope.not_approved:
         raise Refusal("Run next-round to read the current approval stamps.")
     actual = {row["id"]: row for row in data["points"]}
+    linked = linked_points(data)
     for point in scope.points:
         point_id = point["id"]
         if point_id not in actual:
@@ -200,6 +210,10 @@ def validate_scope(data, scope):
         row = actual.pop(point_id)
         if row["text"] != point["text"] or row["source"] != point["source"]:
             raise Refusal(f"Point {point_id} no longer matches its approved document. Run next-round.")
+        if point_id.startswith(IT_PREFIXES):
+            if row["mark"] in ("covered", "changed") and open_it_point(point):
+                raise Refusal(f"Point {point_id} is still open in docs/it.md. Mark it missing or partly.")
+            require_change(row, linked)
     if actual:
         point_id = next(iter(actual))
         raise Refusal(f"Point {point_id!r} is no longer approved. Run next-round.")

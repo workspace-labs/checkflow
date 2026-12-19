@@ -30,7 +30,8 @@ The files go in the checked project's `docs/checkflow/` folder.
 ## How it works
 
 1. **Read.** The checker reads the approved project documents. Without an
-   approved `docs/prd.md`, checkflow refuses and tells you why.
+   approved `docs/prd.md`, checkflow refuses and tells you why. It also reads
+   `docs/it.md` when approved. This IT document is optional.
 2. **Check.** The checker tries every client point and marks it covered,
    partly, missing or changed. The checker records the evidence for each
    mark. It records extras and tries every limit in the approved documents

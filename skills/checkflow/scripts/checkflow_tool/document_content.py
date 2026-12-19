@@ -155,6 +155,16 @@ def exclusions(prd, excluded, word, source):
     return tuple(blocks) or (paragraphs((), word("Nothing is listed outside the build.")),)
 
 
+def client_data(data):
+    """Hide IT points and their links only in the client's copy of the check."""
+    hidden = {row["id"] for row in data["points"] if row["id"].startswith(documents.IT_PREFIXES)}
+    if not hidden:
+        return data
+    points = [row for row in data["points"] if row["id"] not in hidden]
+    changes = [{**row, "point": ""} if row.get("point") in hidden else row for row in data["changes"]]
+    return {**data, "points": points, "changes": changes}
+
+
 def content_blocks(data, prd, handover, dates, prepared_by, client, word, source):
     kept = [row for row in data["changes"] if row["decision"] == "keep"]
     approved_changes = {row.get("point") for row in kept if row["kind"] == "different" and row["done"]}
@@ -225,6 +235,7 @@ def build(project, scope, data, choice, values, *, language, source=unchanged, p
     prepared_by = source(choice["prepared_by"])
     version = source(choice["version"])
     if dates is not None:
+        data = client_data(data)
         timeline, _, _, milestones, days = dates
         blocks = content_blocks(data, prd, handover, dates, prepared_by, client, word, source)
         sections = tuple(Section(section.number, section.title, items)

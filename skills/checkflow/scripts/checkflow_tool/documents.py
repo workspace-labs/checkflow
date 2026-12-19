@@ -8,14 +8,35 @@ from .storage import Refusal
 
 
 PRD = "docs/prd.md"
-DOCUMENTS = (PRD, "docs/trd.md", "DESIGN.md", "docs/data.md",
+IT = "docs/it.md"
+IT_PREFIXES = ("I", "R")
+DOCUMENTS = (PRD, IT, "docs/trd.md", "DESIGN.md", "docs/data.md",
              "docs/security.md", "docs/handover.md", "docs/plan.md")
+IT_RULES = (
+    "Tools allowed", "الأدوات المسموح بها",
+    "Browser", "المتصفح",
+    "Moving files", "نقل الملفات",
+    "Servers", "الخوادم",
+    "Network and firewall", "الشبكة وجدار الحماية",
+    "Database", "قاعدة البيانات",
+    "Login", "تسجيل الدخول",
+    "Certificate and HTTPS", "الشهادة والاتصال الآمن",
+    "Working from outside the office", "العمل من خارج المكتب",
+    "Before go-live", "قبل الإطلاق",
+    "After go-live", "بعد الإطلاق",
+    "Source code and deploy", "الكود ونشر النظام",
+    "Docker and containers", "دوكر والحاويات",
+    "Secrets", "كلمات المرور والمفاتيح",
+    "Watching the system", "مراقبة النظام",
+    "Other project needs", "احتياجات أخرى للمشروع",
+)
 SECTIONS = {
     PRD: {
         "What it must do": "M", "ما يجب أن يفعله": "M",
         "What it will NOT do": "N", "ما لن يفعله": "N",
         "How we know it worked": "W", "كيف نعرف أنه نجح": "W",
     },
+    IT: {**dict.fromkeys(IT_RULES, "I"), "Request tracking": "R", "متابعة الطلبات": "R"},
     "DESIGN.md": {"Must-have rules": "L", "قواعد لا بد منها": "L"},
     "docs/handover.md": {"What is handed over": "H", "ما يُسلَّم": "H"},
 }
@@ -104,6 +125,37 @@ def guard_line(path, number, line, values):
         )
 
 
+def waiting_request(line):
+    cells = re.split(r"(?<!\\)\|", line.strip())
+    if len(cells) == 1:  # No unescaped pipe, so this is not a table row.
+        return False
+    # Ignore one optional closing pipe, preserving an empty status cell.
+    status = cells[-1] if cells[-1] else cells[-2]
+    return status.strip().strip("*_`").strip().casefold() in ("waiting", "قيد الانتظار")
+
+
+def open_it_point(point):
+    """Use only a point freshly extracted from the approved document."""
+    if point["id"].startswith("R"):
+        return True
+    first, *notes = point["text"].splitlines()
+    body = LIST_ITEM.match(first)[3]
+    prefixes = ("tbd:", "لم يُحسم بعد:")
+    text = body.removeprefix("**")
+    tbd = text.casefold().startswith(prefixes)
+    if not tbd and body.startswith("**"):
+        question, closing, answer = text.partition("**")
+        if closing and question.endswith(("?", "؟")):
+            if not answer:
+                return not notes
+            tbd = answer.lstrip().casefold().startswith(prefixes)
+    return tbd and not any(is_change(SUBPOINT.match(line)) for line in notes)
+
+
+def is_change(subpoint):
+    return subpoint is not None and subpoint["label"].startswith(("Changed", "تغيّر"))
+
+
 def extract(path, lines, round_number, values, guard):
     points = []
     heading = None
@@ -126,7 +178,7 @@ def extract(path, lines, round_number, values, guard):
         indent = indentation(line)
         subpoint = SUBPOINT.match(line)
         if subpoint and current is not None and indent >= margin:
-            if prefix == "M" or subpoint["label"].startswith(("Changed", "تغيّر")):
+            if prefix == "M" or is_change(subpoint):
                 guard(path, number, line, values)
                 current["text"] += "\n" + line
                 continuation = indent + 2
@@ -149,7 +201,10 @@ def extract(path, lines, round_number, values, guard):
                 continue
             point_id = numbered[1]
         else:
-            if not item:
+            if prefix == "R":
+                if not waiting_request(line):
+                    continue
+            elif not item:
                 continue
             counters[prefix] = counters.get(prefix, 0) + 1
             point_id = f"{prefix}{counters[prefix]}"
@@ -159,6 +214,9 @@ def extract(path, lines, round_number, values, guard):
         margin = item.start(3) if item else indent + 1
         continuation = margin
         points.append(current)
+        if prefix == "R":
+            # A dated note after the table is not part of its last request.
+            current = None
     return points
 
 

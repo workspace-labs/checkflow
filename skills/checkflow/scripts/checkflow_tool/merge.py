@@ -54,13 +54,13 @@ def has_owner_decision(data):
             or any(row["confirmed"] for row in data["dates"]))
 
 
-def independent_input(project, name, checks, values):
+def independent_input(project, name, checks, values, *, scope_pending=False):
     try:
         raw, data = load_check(project, name)
         if (secrets.contains_secret(raw.decode(errors="replace"), values)
                 or secrets.contains_secret_in_data(data, values)):
             raise Refusal("Remove the known secret value and replace the secret before trying again.")
-        validation.validate(data, checks)
+        validation.validate(data, checks, scope_pending=scope_pending)
         if data["project"].get("checkers", 1) != 1:
             raise Refusal("Supply a finished check from one checker.")
     except Refusal as error:
@@ -137,7 +137,7 @@ def run(project, first_raw, first, checks, scope, values):
         raise Refusal(already_merged)
     if has_owner_decision(first):
         raise Refusal("Merge before recording any owner decisions in the first check.")
-    second_raw, second = independent_input(project, SECOND, checks, values)
+    second_raw, second = independent_input(project, SECOND, checks, values, scope_pending=True)
     match_inputs(first, second)
     validation.validate_scope(second, scope)
     require_distinct(first, second)

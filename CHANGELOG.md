@@ -2,6 +2,9 @@
 
 ## 0.4.2 — 2026-12-19
 
+- checkflow now checks rules and waiting requests from an approved
+  `docs/it.md`. Open IT items keep the result Not clean. If an older
+  version started the check, run `next-round` to pick up the IT points.
 - The secret check now reads common settings files in the project folder
   and directly inside `config`, skipping examples. If a scanned file changes
   while a document is being prepared, publication stops for a retry.

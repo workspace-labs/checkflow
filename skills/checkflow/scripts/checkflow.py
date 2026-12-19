@@ -46,7 +46,7 @@ def finish(project, values, command, same_builder):
         raise Refusal("Remove the known secret value from the check and replace the secret before trying again.")
     guard_check(data, values)
     checks = basic.basic_checks()
-    validation.validate(data, checks)
+    validation.validate(data, checks, scope_pending=command != "next-round")
     current_round = data["project"]["round"]
 
     if command == "next-round":
