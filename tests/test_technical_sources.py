@@ -63,6 +63,7 @@ class TechnicalSourceTests(DocumentCase):
         path.write_text(original.replace("Approved", "Draft", 1) + "\n- UNUSED_DRAFT_SETTING\n",
                         encoding="utf-8")
         self.success("next-round")
+        self.retry_release_check()
         document = self.technical_html()
         body = normalize(" ".join(document.body))
         self.assertIn("Unapproved document, not used: docs/security.md", body)

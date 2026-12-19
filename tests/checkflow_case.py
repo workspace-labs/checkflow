@@ -13,6 +13,7 @@ SKILL = ROOT / "skills" / "checkflow"
 CLI = SKILL / "scripts" / "checkflow.py"
 FIXTURES = ROOT / "tests" / "fixtures"
 ASSET = SKILL / "assets" / "checks" / "basic.json"
+RELEASE_IDENTITY = "The copy that will go live is the copy that was tested"
 GROUP_COUNTS = {
     "Who gets in": 7,
     "Secrets": 6,
@@ -139,6 +140,14 @@ class CheckflowCase(unittest.TestCase):
             row["result"] = fixed["result"] if fixed else "pass"
             row["reason"] = fixed["reason"] if fixed else "Evidence supplied for this test."
         self.assertEqual(expected_checks, {})
+        self.write_current(content)
+        return content
+
+    def retry_release_check(self):
+        """Record what a checker does in a later round: fresh release identity evidence."""
+        content = self.read_current()
+        row = next(row for row in content["checks"] if row["check"] == RELEASE_IDENTITY)
+        row["round"] = content["project"]["round"]
         self.write_current(content)
         return content
 

@@ -2,7 +2,9 @@
 
 from collections import Counter
 
+from .basic import RELEASE_IDENTITY
 from .proof import owner_text
+from .rounds import stale_release_round
 
 
 POINT_SECTIONS = (
@@ -36,6 +38,14 @@ def verdict_gaps(data, accepted):
     gaps = []
     if project["bar"] != "basic":
         gaps.append(f"The higher bar ({plain(project['bar'])}) is not supported yet.")
+    stale = stale_release_round(data)
+    if stale is not None:
+        gap = f"The check '{RELEASE_IDENTITY[1]}' is from round {stale}"
+        if project.get("checkers", 1) == 2:
+            gaps.append(f"{gap} in one of the two merged checks, and this is round {project['round']}. "
+                        "Run next-round, then try it again.")
+        else:
+            gaps.append(f"{gap}. Try it again in round {project['round']}.")
     for count, label in [
         (counts["missing"], "missing client points"),
         (wrong, "client point with something wrong" if wrong == 1 else "client points with something wrong"),
@@ -124,7 +134,8 @@ def full_check(data, checks, same_builder, disagreements=None):
         lines.extend(["", f"### {group}", "", f"Group result: {outcome} ({summary}).", ""])
         for row in rows:
             disputed = " · Checkers disagreed" if (group, row["check"]) in check_disagreements else ""
-            lines.append(f"- **{row['result']}** · {plain(row['check'])}{disputed}. "
+            tried = f" · round {row['round']}" if (group, row["check"]) == RELEASE_IDENTITY else ""
+            lines.append(f"- **{row['result']}** · {plain(row['check'])}{tried}{disputed}. "
                          f"Reason: {plain(row['reason']).replace(chr(10), ' ')}")
 
     lines.extend(["", "## Problems found", ""])

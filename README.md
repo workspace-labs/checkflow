@@ -10,7 +10,7 @@ The checkflow tool starts the check, validates the results file, writes the
 report and draws the documents. checkflow never fixes code, never deploys
 and never signs for the client.
 
-**Version 0.4.1**
+**Version 0.4.2**
 
 ## What you get
 
@@ -45,7 +45,9 @@ The files go in the checked project's `docs/checkflow/` folder.
    to use, Speed and People who run it. A check that does not apply needs a
    reason.
 3. **Fix.** The owner decides each change. Gaps go back to the builder. The
-   checker starts a new round when the builder hands the project back.
+   checker starts a new round when the builder hands the project back. In
+   each new round the checker compares the copy to release with its passing
+   test record again. Until then, the full check is Not clean.
 4. **Deliver.** When the check allows delivery, the checker prepares both
    documents. The owner decides what to send. The client decides whether to
    sign.

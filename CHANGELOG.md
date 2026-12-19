@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.2 — 2026-12-19
+
+- Fix: a new round could keep the release identity result from an earlier round and
+  still report Clean. The full check is now Not clean until the check "The copy that
+  will go live is the copy that was tested" carries the current round, and the report
+  shows that check's round. A check merged from two checkers counts as tried in the
+  older of their two rounds. The report and the documents read both checkers' files
+  for this, so a merge saved by an earlier version is covered too, and a new merge
+  saves the older round. Making the documents from a merged check now needs the
+  second check and the first-check archive in place, as the report already did. Proof for client points and the other project checks still carries
+  forward. A round 2 or later check that was Clean with an older release identity
+  round reports Not clean until the checker tries that check again.
+- Fix: a first page chosen while `translate` or `confirm-translation` is running could let
+  that command use the new choice without the checks a chosen first page needs. The
+  command now stops and asks to be run again.
+
 ## 0.4.1 — 2026-11-29
 
 - New README picture: a handover box with a card of three ticks (client points tried, fixes checked again,

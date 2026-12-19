@@ -2,6 +2,8 @@
 
 from collections import defaultdict
 
+from .basic import RELEASE_IDENTITY
+
 
 def match_points(old_points, new_points):
     old_by_id = {(row["source"], row["id"]): row for row in old_points}
@@ -41,3 +43,13 @@ def advance(data, scope):
     project = {**data["project"], "round": data["project"]["round"] + 1,
                "name": scope.name, "not_approved": scope.not_approved, "checkers": 1}
     return {**data, "project": project, "points": points, "changes": changes}
+
+
+def release_identity(checks):
+    return next(row for row in checks if (row["group"], row["check"]) == RELEASE_IDENTITY)
+
+
+def stale_release_round(data):
+    """Return the round of release identity evidence older than the current round."""
+    recorded = release_identity(data["checks"])["round"]
+    return recorded if recorded < data["project"]["round"] else None

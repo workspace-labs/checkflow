@@ -3,7 +3,7 @@
 from dataclasses import replace
 
 from . import (basic, document_content, document_language, document_secrets, documents, first_page,
-               report, secrets, translation, validation)
+               merge, report, secrets, translation, validation)
 from .storage import CURRENT, OUTPUT, Refusal, json_bytes, load_check
 
 
@@ -30,6 +30,15 @@ def current(project, values, *, optional=False, for_document=False):
         raise Refusal("Make check.json a JSON object.")
     validation.validate_project(data.get("project"))
     return raw, data
+
+
+def release_view(project, data, expected, values):
+    """Judge a merged check by its oldest release identity round, and watch both contributions."""
+    if data["project"].get("checkers", 1) != 2:
+        return data
+    view, _, sources = merge.release_view(project, data, basic.basic_checks(), values)
+    expected.update(sources)
+    return view
 
 
 def check_scope(project, data, values):
@@ -108,6 +117,7 @@ def preview_inputs(project, values):
         try:
             validation.validate(data, basic.basic_checks())
             validation.validate_scope(data, scope)
+            data = release_view(project, data, expected, values)
         except Refusal:
             data = {"project": info}
     return scope, data, saved, expected
@@ -150,6 +160,7 @@ def delivery_inputs(project, values):
     # Check the input bytes again under the publication lock after rendering.
     expected = {name: project.read(name) for name in SOURCE_INPUTS}
     scope = check_scope(project, data, values)
+    data = release_view(project, data, expected, values)
     if not report.is_clean(data):
         raise Refusal("The current check is Not clean. Resolve the gaps in the full check first.")
     raw_choice = project.read(first_page.CHOICE)
@@ -184,6 +195,9 @@ def translation_sources(project, scope, data, choice, values):
 def translate(project, values, language, *, confirm=False):
     if project.read(first_page.CHOICE) is None:
         scope, data, choice, expected = preview_inputs(project, values)
+        if choice is not None:
+            # A choice that lands between the two reads has not passed the delivery checks.
+            raise Refusal("The first page was chosen while this command was running. Run the command again.")
     else:
         scope, data, choice, expected = delivery_inputs(project, values)
     if language == scope.language:

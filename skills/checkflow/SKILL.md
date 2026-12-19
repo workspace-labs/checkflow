@@ -99,14 +99,19 @@ block delivery.
    every intended target. Their wording and evidence paths can differ.
    Run `report <project>` and give the owner the merged full check before
    recording decisions. Keep the second check and first-check archive so the
-   report can show disagreements.
+   report can show disagreements. The report and the documents also read both
+   for the release identity check: a merged check counts as tried in the
+   older of the two checkers' rounds. If either checker skipped that check in
+   this round, the full check is Not clean. Changing the merged row does not
+   clear it. Run `next-round` and try the check again there.
 7. The owner decides every change. The builder makes any fixes. After the
    builder hands the project back, run `next-round` in place of `start`, then
    check again. Keep the owner's decisions. Update the round on a point or
    check when you write fresh evidence. Retry the release identity check in
    every later round, even for the same candidate. Compare each target with
    its passing test record and set the release row's `round` to the current
-   project round. If a fix, acceptance-test change, repackaging or re-signing
+   project round. Until that row carries the current round, the full check
+   is Not clean and names this check. If a fix, acceptance-test change, repackaging or re-signing
    changes the candidate after Clean, the owner requests `next-round` before
    delivery. The new copy needs its own passing evidence. Send the new full
    check to the owner.

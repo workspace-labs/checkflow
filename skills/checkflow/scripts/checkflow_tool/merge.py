@@ -1,6 +1,6 @@
 """Combine two finished checks of the same approved scope and round."""
 
-from . import proof, secrets, validation
+from . import proof, rounds, secrets, validation
 from .storage import CURRENT, OUTPUT, Refusal, json_bytes, load_check
 
 
@@ -112,13 +112,17 @@ def combine(first, second):
                             ("group", "line", "state", "next", "check"))
     higher_bars = dict.fromkeys(check["project"]["bar"] for check in (first, second)
                                 if check["project"]["bar"] != "basic")
+    checks = combine_results(first["checks"], second["checks"], check_key,
+                             lambda row: CHECK_ORDER.index(row["result"]), "reason")
+    # Both checkers must retry the release identity check, so keep the older round.
+    release = rounds.release_identity(checks)
+    release["round"] = min(rounds.release_identity(check["checks"])["round"] for check in (first, second))
     return {
         **first,
         "project": {**first["project"], "checkers": 2, "bar": ", ".join(higher_bars) or "basic"},
         "points": combine_results(first["points"], second["points"], lambda row: row["id"],
                                   lambda row: POINT_ORDER.index(point_result(row)), "proof"),
-        "checks": combine_results(first["checks"], second["checks"], check_key,
-                                  lambda row: CHECK_ORDER.index(row["result"]), "reason"),
+        "checks": checks,
         "changes": [{**row, "decision": "not decided", "done": False} for row in changes],
         "problems": [{key: value for key, value in row.items() if key != "accepted"}
                      if row.get("accepted", "").strip() else row for row in problems],
@@ -154,16 +158,34 @@ def run(project, first_raw, first, checks, scope, values):
             raise
 
 
-def report_inputs(project, current, checks, values):
+def contributions(project, current, checks, values):
     archive = archive_name(current["project"]["round"])
     first_raw, first = independent_input(project, archive, checks, values)
     second_raw, second = independent_input(project, SECOND, checks, values)
     match_inputs(current, first)
     match_inputs(first, second)
     require_distinct(first, second)
+    return first, second, {archive: first_raw, SECOND: second_raw}
+
+
+def release_view(project, current, checks, values):
+    """Show a merged check with the release identity round of its oldest contribution.
+
+    A merge made before 0.4.2 saved the winning row's round, which can be newer than
+    the other checker's. The view is never written back.
+    """
+    first, second, sources = contributions(project, current, checks, values)
+    saved = rounds.release_identity(current["checks"])
+    oldest = min(rounds.release_identity(data["checks"])["round"] for data in (current, first, second))
+    rows = [{**row, "round": oldest} if row is saved else row for row in current["checks"]]
+    return {**current, "checks": rows}, (first, second), sources
+
+
+def report_inputs(project, current, checks, values):
+    view, (first, second), sources = release_view(project, current, checks, values)
     first_points = {row["id"]: point_result(row) for row in first["points"]}
     first_checks = {check_key(row): row["result"] for row in first["checks"]}
     points = {row["id"] for row in second["points"] if first_points[row["id"]] != point_result(row)}
     disputed_checks = {check_key(row) for row in second["checks"]
                        if first_checks[check_key(row)] != row["result"]}
-    return (points, disputed_checks), {archive: first_raw, SECOND: second_raw}
+    return view, (points, disputed_checks), sources

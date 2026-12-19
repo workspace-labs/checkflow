@@ -64,7 +64,7 @@ def finish(project, values, command, same_builder):
     elif command == "report":
         disagreements, sources = None, {}
         if data["project"].get("checkers", 1) == 2:
-            disagreements, sources = merge.report_inputs(project, data, checks, values)
+            data, disagreements, sources = merge.report_inputs(project, data, checks, values)
         markdown = report.full_check(data, checks, same_builder, disagreements)
         if secrets.contains_secret(markdown, values):
             raise Refusal("Remove the known secret from the full check's content before trying again.")

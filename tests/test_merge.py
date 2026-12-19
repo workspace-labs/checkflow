@@ -466,4 +466,5 @@ class MergedDocumentTests(DocumentCase):
         (self.output / "second-check.json").rename(self.scratch / "removed-second-check.json")
         self.success("next-round")
         self.assertEqual(self.read_current()["project"]["checkers"], 1)
+        self.retry_release_check()
         self.assert_only_changed_proof_reaches_client()

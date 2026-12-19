@@ -181,7 +181,7 @@ Group result: pass (5 pass).
 
 Group result: fail (2 pass, 1 fail).
 
-- **fail** · The copy that will go live is the copy that was tested. Reason: The handover promises a runnable copy, but there is no candidate identity tied to a test record.
+- **fail** · The copy that will go live is the copy that was tested · round 1. Reason: The handover promises a runnable copy, but there is no candidate identity tied to a test record.
 - **pass** · A way back to the last version exists and was tried. Reason: Evidence supplied for this test.
 - **pass** · The packages it uses have no known serious weakness. Reason: Evidence supplied for this test.
 

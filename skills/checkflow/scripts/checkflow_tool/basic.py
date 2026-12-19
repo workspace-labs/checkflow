@@ -5,6 +5,7 @@ from pathlib import Path
 
 
 BASIC_ASSET = Path(__file__).resolve().parents[2] / "assets" / "checks" / "basic.json"
+RELEASE_IDENTITY = ("The release", "The copy that will go live is the copy that was tested")
 
 
 def basic_checks():
