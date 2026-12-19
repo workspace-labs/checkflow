@@ -77,8 +77,8 @@ interface even though it has no web page.
   - How to check it. Review local Git history or a recent redacted history check. Record locations or results without recording any credential value.
   - When it does not apply. The checked copy has no Git folder or Git worktree pointer. If it has one but the history is unavailable, mark fail.
 
-- **Settings come from the environment, and the example settings file holds names only**
-  - How to check it. Follow the code that loads settings. Check that it reads from the environment and compare its setting names with the example file. If there is no example file, use the setting names listed in an approved document or the guide as the example.
+- **Settings come from the sources the project documents, and no example holds a real secret**
+  - How to check it. Follow the code that loads settings. Find every source it reads, including environment variables, a settings file in the project's own format (such as TOML), command options and settings an operator or platform supplies. Pass only if the README Settings section or an approved document tells the person configuring the project where each setting comes from and the names match what the code reads. Where a source needs an example, check it in that source's own format. Require names with safe placeholders for environment variables and a harmless, usable example for a settings file. If the project reads only a settings file, it needs no environment variable and no .env.example. If there is no example file, use the setting names listed in an approved document or the guide as the example. Mark fail if any example, tracked settings file or settings documentation contains a real credential or private value.
   - When it does not apply. The project has no runtime or release settings to supply and the approved documents require none.
 
 - **Local settings files are ignored by git**

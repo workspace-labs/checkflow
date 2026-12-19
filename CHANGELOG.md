@@ -2,6 +2,11 @@
 
 ## 0.4.2 — 2026-12-19
 
+- The check “Settings come from the sources the project documents, and no example holds a real secret”
+  now accepts documented settings files, environment variables, command options
+  and settings supplied by an operator or platform, alone or together. A project
+  that reads only a settings file needs no `.env.example`. Older check files
+  with the previous name still work. A check file saved by 0.4.2 contains the new name, so 0.4.1 and earlier versions cannot open it.
 - Fix: a new round could keep the release identity result from an earlier round and
   still report Clean. The full check is now Not clean until the check "The copy that
   will go live is the copy that was tested" carries the current round, and the report

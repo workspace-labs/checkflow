@@ -146,10 +146,10 @@ class GuideTests(CheckflowCase):
         names = [row["check"] for group in groups for row in group["checks"]]
         self.assertEqual(len(set(names)), 52)
         self.assertEqual(re.findall(r"^- \*\*(.+)\*\*$", guide, re.MULTILINE), names)
-        # The ordered check names before Build 4 (85926e9).
+        # The ordered check names after the 0.4.2 settings check rename.
         self.assertEqual(
             hashlib.sha256("\n".join(names).encode("utf-8")).hexdigest(),
-            "701c9c244e26f2cbdeaabdc1262b381c2fea7e69ed7bdd18edb1022afad26238",
+            "4b204fab6b0f333731599e5a46c35c88751f1db4ae01ea1a7021c0e379cf8acb",
         )
         key = json.loads((FIXTURES / "corner-bakery.expected.json").read_text(encoding="utf-8"))
         self.assertEqual(len({(row["group"], row["check"]) for row in key["checks"]}), 13)
@@ -162,9 +162,14 @@ class GuideTests(CheckflowCase):
             ("File uploads are limited by type and size", "how", "How to check it",
              ("every way the project takes in files", "server upload", "opening a file",
               "cable transfer", "accepted types and size limits")),
-            ("Settings come from the environment, and the example settings file holds names only",
+            ("Settings come from the sources the project documents, and no example holds a real secret",
              "how", "How to check it",
-             ("no example file", "setting names listed in an approved document or the guide")),
+             ("a settings file in the project's own format (such as TOML)",
+              "a harmless, usable example for a settings file",
+              "no environment variable and no .env.example",
+              "Mark fail if any example, tracked settings file or settings documentation "
+              "contains a real credential or private value",
+              "no example file", "setting names listed in an approved document or the guide")),
             ("A backup exists", "how", "How to check it",
              ("record counts only if", "dated after the last change to the shape of the saved data")),
             ("Errors are recorded, with no password or key in the record", "not_applicable",

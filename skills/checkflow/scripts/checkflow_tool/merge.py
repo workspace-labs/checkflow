@@ -64,7 +64,8 @@ def independent_input(project, name, checks, values):
         if data["project"].get("checkers", 1) != 1:
             raise Refusal("Supply a finished check from one checker.")
     except Refusal as error:
-        raise Refusal(f"{name}: {error}") from None
+        # Preview must still recognize mixed settings names in either contribution.
+        raise type(error)(f"{name}: {error}") from None
     return raw, data
 
 

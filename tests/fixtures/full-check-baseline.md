@@ -139,7 +139,7 @@ Group result: fail (5 pass, 1 fail).
 
 - **fail** · No password, key or token is written in the code. Reason: bakery.py assigns a service key in the source code.
 - **pass** · None is in the git history. Reason: Evidence supplied for this test.
-- **pass** · Settings come from the environment, and the example settings file holds names only. Reason: Evidence supplied for this test.
+- **pass** · Settings come from the sources the project documents, and no example holds a real secret. Reason: Evidence supplied for this test.
 - **pass** · Local settings files are ignored by git. Reason: Evidence supplied for this test.
 - **pass** · The source-control folder cannot be reached from outside. Reason: Evidence supplied for this test.
 - **pass** · Debug mode is off and error details are not shown to users. Reason: Evidence supplied for this test.

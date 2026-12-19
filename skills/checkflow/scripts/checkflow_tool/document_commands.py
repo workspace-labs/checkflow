@@ -4,7 +4,7 @@ from dataclasses import replace
 
 from . import (basic, document_content, document_language, document_secrets, documents, first_page,
                merge, report, secrets, translation, validation)
-from .storage import CURRENT, OUTPUT, Refusal, json_bytes, load_check
+from .storage import CURRENT, OUTPUT, MixedSettingsNames, Refusal, json_bytes, load_check
 
 
 PREVIEW = f"{OUTPUT}/first-page-preview.pdf"
@@ -118,6 +118,8 @@ def preview_inputs(project, values):
             validation.validate(data, basic.basic_checks())
             validation.validate_scope(data, scope)
             data = release_view(project, data, expected, values)
+        except MixedSettingsNames:
+            raise
         except Refusal:
             data = {"project": info}
     return scope, data, saved, expected

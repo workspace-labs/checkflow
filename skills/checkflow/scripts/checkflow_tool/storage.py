@@ -9,10 +9,16 @@ from pathlib import Path
 
 CURRENT = "docs/checkflow/check.json"
 OUTPUT = "docs/checkflow"
+OLD_SETTINGS_CHECK = "Settings come from the environment, and the example settings file holds names only"
+SETTINGS_CHECK = "Settings come from the sources the project documents, and no example holds a real secret"
 
 
 class Refusal(Exception):
     """A short instruction for correcting a check."""
+
+
+class MixedSettingsNames(Refusal):
+    """Even a partial preview cannot use two names for the settings check."""
 
 
 @contextmanager
@@ -115,6 +121,29 @@ def unique_fields(pairs):
     return result
 
 
+def normalize_settings_check(data):
+    """Update only the Secrets check and its links, even in an unfinished check."""
+    if not isinstance(data, dict):
+        return
+    old_rows = []
+    has_new = False
+    for section in ("checks", "problems"):
+        rows = data.get(section)
+        if not isinstance(rows, list):
+            continue
+        for row in rows:
+            if not isinstance(row, dict) or row.get("group") != "Secrets":
+                continue
+            if row.get("check") == OLD_SETTINGS_CHECK:
+                old_rows.append(row)
+            elif row.get("check") == SETTINGS_CHECK:
+                has_new = True
+    if old_rows and has_new:
+        raise MixedSettingsNames("Use only one name for the settings check in Secrets and its problem links.")
+    for row in old_rows:
+        row["check"] = SETTINGS_CHECK
+
+
 def load_check(project, name=CURRENT):
     raw = project.read(name)
     if raw is None:
@@ -122,6 +151,8 @@ def load_check(project, name=CURRENT):
             raise Refusal("Run start to create docs/checkflow/check.json.")
         raise Refusal(f"Supply the finished check at {name}.")
     try:
-        return raw, json.loads(raw, object_pairs_hook=unique_fields)
+        data = json.loads(raw, object_pairs_hook=unique_fields)
     except (ValueError, RecursionError):
         raise Refusal(f"Fix the JSON in {name}.") from None
+    normalize_settings_check(data)
+    return raw, data
