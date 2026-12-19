@@ -115,10 +115,26 @@ page show “Made with checkflow, a WorkSpace Labs skill” by default. Use
 The generated documents never copy text from the project's README. Run
 instructions come from the approved handover. Settings appear by name only.
 
-The full check looks for known values from `.env` and `.env.local`. The
-document check also looks for common ways passwords and keys are written.
+The full check looks for known secrets in the project folder and directly
+inside `config`. It reads `.env`, `.env.*`, TOML, INI, CFG, JSON and YAML
+files, leaving out examples, samples, templates and distribution examples
+marked `dist`. The original root `.env` and `.env.local` keep their strict
+checks. The extra scan skips links, unreadable files, invalid UTF-8 or JSON
+and files over 1 MiB.
+
+The extra scan skips plain references and marked placeholders like `$NAME`,
+`${NAME}`, `%NAME%` and `<name>`, including in JSON. It keeps the whole value
+when it includes a default like `${NAME:-default}`, which can hold a password.
+If a real password or key looks exactly like a reference or marked
+placeholder, the scan skips it and may let it appear in the report.
+It also reads a single pair in a list item, such as `- KEY=value`,
+`- KEY: value` or `- "KEY=value"`. It misses a setting split across two lines
+as `- name: KEY` followed by `value: …`.
+
+The document check also looks for common ways passwords and keys are written.
 These checks can miss short or unlabelled values, unfamiliar names or
-options, and values in other settings files. They can also miss
+options, deeper folders, other formats, multi-line values and values
+that are not strings. They can also miss
 credentials that are encoded, split up, in an image or stored in a font.
 Ordinary text that looks like a credential can stop a run. The full
 repository has more detail. [How the checks look for credentials](docs/adr/002-known-secrets.md)

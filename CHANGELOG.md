@@ -2,6 +2,9 @@
 
 ## 0.4.2 — 2026-12-19
 
+- The secret check now reads common settings files in the project folder
+  and directly inside `config`, skipping examples. If a scanned file changes
+  while a document is being prepared, publication stops for a retry.
 - The check “Settings come from the sources the project documents, and no example holds a real secret”
   now accepts documented settings files, environment variables, command options
   and settings supplied by an operator or platform, alone or together. A project

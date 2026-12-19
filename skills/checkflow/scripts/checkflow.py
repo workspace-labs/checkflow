@@ -6,8 +6,8 @@ import sys
 
 sys.dont_write_bytecode = True
 
-from checkflow_tool import (basic, document_commands, documents, first_page, merge, report, rounds,
-                            secrets, validation)
+from checkflow_tool import (basic, document_commands, document_secrets, documents, first_page, merge,
+                            report, rounds, secrets, validation)
 from checkflow_tool.storage import CURRENT, OUTPUT, Project, Refusal, json_bytes, load_check
 
 
@@ -141,18 +141,20 @@ def main():
     values = []
     try:
         project = Project(args.project)
-        values = secrets.known_values(project)
+        publishing = args.command in ("preview", "document", "translate", "confirm-translation")
+        settings = {} if publishing else None
+        values = secrets.known_values(project, reference=document_secrets.REFERENCE, snapshot=settings)
         if args.command == "start":
             start(project, values)
             print("Check started.")
         elif args.command == "choose":
             document_commands.choose(project, values, args)
         elif args.command == "preview":
-            document_commands.preview(project, values, args)
+            document_commands.preview(project, values, args, settings)
         elif args.command == "document":
-            document_commands.document(project, values)
+            document_commands.document(project, values, settings)
         elif args.command in ("translate", "confirm-translation"):
-            document_commands.translate(project, values, args.language,
+            document_commands.translate(project, values, args.language, settings,
                                         confirm=args.command == "confirm-translation")
         else:
             finish(project, values, args.command, getattr(args, "same_builder", False))

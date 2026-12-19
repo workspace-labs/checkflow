@@ -49,12 +49,13 @@ def check_scope(project, data, values):
     return scope
 
 
-def publish(project, expected, outputs, *, readme_present=None):
+def publish(project, expected, outputs, *, settings=None, readme_present=None):
     # Preflight all files before writing any, and compare inputs again under the lock.
     for name in outputs:
         project.read_output(name)
     with project.writer():
         if (any(project.read(name) != raw for name, raw in expected.items())
+                or (settings is not None and not secrets.settings_unchanged(project, settings, expected))
                 or (readme_present is not None and project.path(README).is_file() != readme_present)):
             raise Refusal("Read the latest check, documents and first page, then try again.")
         originals = {name: project.read_output(name) for name in outputs}
@@ -125,7 +126,7 @@ def preview_inputs(project, values):
     return scope, data, saved, expected
 
 
-def preview(project, values, args):
+def preview(project, values, args, settings):
     scope, data, saved, expected = preview_inputs(project, values)
     options = first_page.proposals(args, saved)
     guard([choice for _, choice in options], values)
@@ -151,7 +152,7 @@ def preview(project, values, args):
     document_theme, _, pdf_document = renderers()
     theme = document_theme.load_theme(project, values)
     rendered = pdf_document.render_preview(model, theme, options)
-    publish(project, expected, {PREVIEW: rendered})
+    publish(project, expected, {PREVIEW: rendered}, settings=settings)
     for line in theme.notices:
         print(line)
     print("First-page preview written.")
@@ -194,7 +195,7 @@ def translation_sources(project, scope, data, choice, values):
     return sources.texts
 
 
-def translate(project, values, language, *, confirm=False):
+def translate(project, values, language, settings, *, confirm=False):
     if project.read(first_page.CHOICE) is None:
         scope, data, choice, expected = preview_inputs(project, values)
         if choice is not None:
@@ -217,11 +218,11 @@ def translate(project, values, language, *, confirm=False):
     else:
         content = translation.refreshed(existing, language, texts)
     guard(content, values)
-    publish(project, expected, {name: json_bytes(content)})
+    publish(project, expected, {name: json_bytes(content)}, settings=settings)
     print("Translation confirmed." if confirm else "Translation file written.")
 
 
-def document(project, values):
+def document(project, values, settings):
     scope, data, choice, expected = delivery_inputs(project, values)
     readme_present = project.path(README).is_file()
     selected = data["project"]["language"]
@@ -255,7 +256,7 @@ def document(project, values):
             guard(pdf.decode("utf-8", errors="ignore"), values)
             outputs[f"{OUTPUT}/{stem}{suffix}.pdf"] = pdf
             outputs[f"{OUTPUT}/{stem}{suffix}.html"] = html
-    publish(project, expected, outputs, readme_present=readme_present)
+    publish(project, expected, outputs, settings=settings, readme_present=readme_present)
     for line in theme.notices:
         print(line)
     print("Project and technical documents written.")

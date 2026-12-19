@@ -2,8 +2,9 @@
 
 import json
 import os
+import stat
 import tempfile
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 
 
@@ -29,6 +30,54 @@ def output_access(name):
         raise Refusal(
             f"Cannot access {name}. Close it if it is open, check its permissions, and try again."
         ) from None
+
+
+def reparse_point(info):
+    # Also catches Windows junctions on Python versions without Path.is_junction.
+    return bool(getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+
+@contextmanager
+def settings_folder(path, parent=None):
+    target = path if parent is None else path.name
+    info = os.lstat(target, dir_fd=parent)
+    if reparse_point(info) or not stat.S_ISDIR(info.st_mode):
+        raise NotADirectoryError
+    if os.name == "nt":
+        yield None  # Windows has no directory-relative os.open.
+        return
+    # Pin the directory while enumerating and opening its children.
+    directory = os.open(target, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
+    try:
+        yield directory
+    finally:
+        os.close(directory)
+
+
+def read_regular(folder, directory, name, limit):
+    target = folder / name if directory is None else name
+    before = os.lstat(target, dir_fd=directory)
+    if reparse_point(before) or not stat.S_ISREG(before.st_mode) or before.st_size > limit:
+        return None
+    flags = os.O_RDONLY | (os.O_BINARY if os.name == "nt" else os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(os.open(target, flags, dir_fd=directory), "rb") as stream:
+        opened = os.fstat(stream.fileno())
+        if not os.path.samestat(before, opened) or opened.st_size > limit:
+            return None
+        if directory is None and (reparse_point(folder.lstat()) or reparse_point(target.lstat())):
+            return None
+        raw = stream.read(limit + 1)
+        return raw if len(raw) <= limit else None
+
+
+def selected_files(folder, directory, prefix, include, limit):
+    for name in os.listdir(folder if directory is None else directory):
+        relative = prefix + name
+        if include(relative):
+            with suppress(OSError):
+                raw = read_regular(folder, directory, name, limit)
+                if raw is not None:
+                    yield relative, raw
 
 
 class Project:
@@ -63,14 +112,24 @@ class Project:
         with output_access(name):
             return self.read(name)
 
-    def read_text(self, name):
+    def read_text(self, name, *, snapshot=None):
         raw = self.read(name)
+        if snapshot is not None:
+            snapshot[name] = raw
         if raw is None:
             return None
         try:
             return raw.decode("utf-8-sig")
         except UnicodeError:
             raise Refusal(f"Save {name} as UTF-8.") from None
+
+    def settings_files(self, include, limit):
+        """Read selected direct children only. Optional inputs can be inaccessible."""
+        with suppress(OSError), settings_folder(self.root) as root:
+            yield from selected_files(self.root, root, "", include, limit)
+            folder = self.root / "config"
+            with settings_folder(folder, root) as config:
+                yield from selected_files(folder, config, "config/", include, limit)
 
     @contextmanager
     def writer(self):
