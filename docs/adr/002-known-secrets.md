@@ -65,7 +65,18 @@ a refusal. The checker keeps secret values out of every field.
 Before publishing a preview, translation, confirmation or document, compare
 the settings bytes used for the scan again under the write lock. A file
 that changes or disappears stops publication, even if it held no secret.
-The technical document still takes setting names from the original sources.
+
+The owner chose to document this limit on the settings list — the technical
+document takes names only from `NAME=` assignments (optional `export`) in
+the root `.env.example`, `.env` and `.env.local` files and from approved TRD
+and Security sections, and the wider secret scan adds none. On each content
+line under `##`, checkflow takes the first `NAME =` or `NAME:` that matches
+the `SETTING` pattern (a colon requires an uppercase or already collected
+name) and searches only the text before it, or the whole line if none
+qualifies, for `$NAME` or `${NAME}` (each brace optional) and whole words
+matching `[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+`.
+Names with a dot or hyphen, such as `server.port` or `api-key`, are
+never listed in full, whatever the source.
 
 ## Document preparation
 

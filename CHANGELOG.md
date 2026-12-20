@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.3 — 2026-12-21
+
+- Clarified where the technical document gets setting names and why
+  settings kept in other files can be missing from the list.
+
 ## 0.4.2 — 2026-12-19
 
 - checkflow now checks rules and waiting requests from an approved

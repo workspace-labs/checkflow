@@ -10,7 +10,7 @@ The checkflow tool starts the check, validates the results file, writes the
 report and draws the documents. checkflow never fixes code, never deploys
 and never signs for the client.
 
-**Version 0.4.2**
+**Version 0.4.3**
 
 ## What you get
 
@@ -300,6 +300,13 @@ Windows. Tests skip when the tool they need is missing.
 - Not tested on real phones.
 - Only the basic check level is supported. A named higher level is reported
   as unsupported and the verdict is Not clean.
+- The technical document lists setting names from `.env.example`, `.env`
+  and `.env.local`. It also lists names it recognises in the approved TRD
+  and Security documents, such as `$database_url` or `DATABASE_URL`.
+  For a setting kept only in another file such as `config.yaml` to appear,
+  one of those documents must name it in a recognised form.
+  Names with a dot or hyphen, such as `server.port` or `api-key`, are
+  never listed in full, whatever the source.
 - The owner checks the meaning of a translation by reading it. The tool
   checks that the text is filled in and still matches the confirmed version.
 - The tool cannot tell whether a proof is true, and a checker can miss things.
