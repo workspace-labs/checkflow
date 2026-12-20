@@ -10,7 +10,7 @@ The checkflow tool starts the check, validates the results file, writes the
 report and draws the documents. checkflow never fixes code, never deploys
 and never signs for the client.
 
-**Version 0.4.3**
+**Version 0.4.4**
 
 ## What you get
 
@@ -306,7 +306,7 @@ Windows. Tests skip when the tool they need is missing.
   For a setting kept only in another file such as `config.yaml` to appear,
   one of those documents must name it in a recognised form.
   Names with a dot or hyphen, such as `server.port` or `api-key`, are
-  never listed in full, whatever the source.
+  never listed, whatever the source.
 - The owner checks the meaning of a translation by reading it. The tool
   checks that the text is filled in and still matches the confirmed version.
 - The tool cannot tell whether a proof is true, and a checker can miss things.

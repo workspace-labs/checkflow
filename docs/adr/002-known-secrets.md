@@ -74,9 +74,18 @@ line under `##`, checkflow takes the first `NAME =` or `NAME:` that matches
 the `SETTING` pattern (a colon requires an uppercase or already collected
 name) and searches only the text before it, or the whole line if none
 qualifies, for `$NAME` or `${NAME}` (each brace optional) and whole words
-matching `[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+`.
+matching `[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+`. Here `NAME` matches
+`[A-Za-z_][A-Za-z0-9_]*`.
+
+A dot or hyphen between two name characters (`[A-Za-z0-9_]`) joins the
+parts of a longer name. The list skips every part, including an uppercase
+word on either side. This also skips `${NAME-default}`, while
+`${NAME:-default}` and the other colon forms still give `NAME`. A final
+period in a sentence leaves the name intact. A name used separately can
+still appear in the list. Skipped matches still count for assignment
+detection and secret checks.
 Names with a dot or hyphen, such as `server.port` or `api-key`, are
-never listed in full, whatever the source.
+never listed, whatever the source.
 
 ## Document preparation
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.4 — 2026-12-21
+
+- The technical document now skips dotted and hyphenated references
+  instead of listing part of a setting name. `${NAME-default}` is skipped
+  too. `${NAME:-default}` still lists `NAME`.
+
 ## 0.4.3 — 2026-12-21
 
 - Clarified where the technical document gets setting names and why

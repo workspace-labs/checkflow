@@ -36,6 +36,8 @@ QUOTE_END = {quote: re.compile(rf"(?:[^{quote}\\]|\\.)*{quote}") for quote in ("
 DOCUMENT_SETTING = re.compile(
     rf"\$\{{?({SETTING_NAME})\}}?|\b([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)\b"
 )
+NAME_BEFORE = re.compile(r"(?<=[A-Za-z0-9_][.-])")
+NAME_AFTER = re.compile(r"[.-][A-Za-z0-9_]")
 CODE_SPAN = re.compile(r"`([^`\n]+)`")
 MARKS = {"column": ("Column", "العمود"), "holds": ("Holds", "يحمل", "ما يحفظه"),
          "mark": ("Mark", "العلامة")}
@@ -176,12 +178,17 @@ def env_names(text):
                 quote = match[2]
 
 
-def setting_names(project, approved, values):
+def setting_names(project, approved, values, *, guard_names=None):
+    # Keep every candidate for assignment boundaries and credential checks.
+    # Only complete references belong in the document's settings list.
     names = set()
+    listed = set()
 
-    def add(path, number, name):
+    def add(path, number, name, *, show=True):
         guard_line(path, number, name, values)
         names.add(name)
+        if show:
+            listed.add(name)
 
     for path in SETTING_FILES:
         for number, name in env_names(project.read_text(path) or ""):
@@ -198,8 +205,13 @@ def setting_names(project, approved, values):
                     add(path, number, assignment[1])
                     line = line[:assignment.start()]
                 for reference in DOCUMENT_SETTING.finditer(line):
-                    add(path, number, reference[1] or reference[2])
-    return tuple(sorted(names))
+                    # Check the name itself, inside any braces, including a possible capitals suffix.
+                    start, end = reference.span(reference.lastindex)
+                    joined = NAME_BEFORE.match(line, start) or NAME_AFTER.match(line, end)
+                    add(path, number, reference[1] or reference[2], show=not joined)
+    if guard_names is not None:
+        guard_names.update(names)
+    return tuple(sorted(listed))
 
 
 def table_cells(line):
@@ -262,7 +274,8 @@ def sheet_blocks(lines, word, quote, values, names, source_language):
 
 def build(project, scope, data, values, source_language, word, source, *, readme_present):
     approved = {path: read_approved(project, path) for path in (documents.PRD, TRD, DATA, SECURITY, HANDOVER)}
-    names = setting_names(project, approved, values)
+    names = set()
+    listed_names = setting_names(project, approved, values, guard_names=names)
 
     changes, references = change_details(data, word, source)
 
@@ -328,7 +341,7 @@ def build(project, scope, data, values, source_language, word, source, *, readme
         changes + body(architecture),
         optional(data_before) + sheets + optional(data_after) or body(()),
         body(install),
-        body(names),
+        body(listed_names),
         body(take(SECURITY, "Who can get in")),
         body(take(TRD, "Outside services") + take(SECURITY, "Outside services")),
         body(take(DATA, "What it saves", only="If this copy is lost") + maintenance),

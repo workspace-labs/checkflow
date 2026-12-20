@@ -111,6 +111,41 @@ class TechnicalSourceTests(DocumentCase):
                                  b"OTHER_VALUE_D90K36", b"IGNORED", b"VALUE_SHAPED_NAME"):
                     self.assertNotIn(excluded, raw)
 
+    def test_settings_skip_dotted_and_hyphenated_references_without_weakening_guards(self):
+        self.clean()
+        original = self.technical_html().sections[5]
+        with (self.project / "docs/trd.md").open("a", encoding="utf-8") as trd:
+            trd.write(
+                "\n## Settings\n"
+                "- ${orchard.port} $harbor.zone ${prairie-key} $valley-flag RIDGE_MODE.value\n"
+                "- ${SAND-default} ${CLOUD_ROUTE.DRIFT_KIND} $hill-LEAF_PATH\n"
+                "- $meadow.3 $stream-_code STONE_PATH-4\n"
+                "- ${cedar} $maple here, $birch, $spruce. $oak\n"
+                "- ${PINE:-default}\n"
+                "- ${juniper:-default} ${ash:=x} ${elm:+x} ${fir:?x}\n"
+            )
+        with (self.project / "docs/security.md").open("a", encoding="utf-8") as security:
+            security.write(
+                "\n## Settings\n"
+                "- NORTH_WIND here, SOUTH_WIND, WEST_WIND. EAST_WIND\n"
+                '- "$amethyst" `$topaz` **$garnet** "JADE_TONE" `ONYX_TONE` **OPAL_TONE**\n'
+                "- river.WAVE_RATE $grove.twig ${lake.depth} $lake\n"
+            )
+        self.assertCountEqual(self.technical_html().sections[5], [
+            *original, "cedar", "maple", "birch", "spruce", "oak", "PINE", "juniper", "ash", "elm", "fir",
+            "NORTH_WIND", "SOUTH_WIND", "WEST_WIND", "EAST_WIND", "amethyst", "topaz", "garnet",
+            "JADE_TONE", "ONYX_TONE", "OPAL_TONE", "lake",
+        ])
+
+        # The omitted prefix must still protect literal values in copied text.
+        handover = self.project / "docs/handover.md"
+        text = handover.read_text(encoding="utf-8").replace(
+            "## Running it\n", "## Running it\n- orchard: sampleMarker83\n",
+        )
+        handover.write_text(text, encoding="utf-8")
+        message = self.refuse("document", "secret", "docs/handover.md")
+        self.assertNotIn("sampleMarker83", message)
+
     def test_data_example_column_is_omitted_before_content_is_guarded(self):
         self.clean()
         secret = self.planted_key()
